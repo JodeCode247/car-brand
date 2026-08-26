@@ -1,0 +1,6 @@
+[tool.taskipy.tasks]
+
+app = "uvicorn app.main:app --reload"
+worker = "python -m app.messaging.worker"
+migrate = "alembic upgrade head"
+consume = "python -m app.messaging.consumer"

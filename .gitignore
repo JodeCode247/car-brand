@@ -3,6 +3,5 @@ __pycache__/
 .venv/
 versions/
 media/
-makefile
-pyproject.toml
+
 
