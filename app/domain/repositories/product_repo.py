@@ -1,36 +1,90 @@
-from typing import List, Optional,Union,Dict,Any
+from typing import List, Optional,Dict,Any
 from uuid import UUID
 from sqlalchemy.orm import Session
-from sqlalchemy import select, or_ ,and_
+from sqlalchemy import select, or_ ,and_ ,func
 
-from app.infrastructure.models import ProductModels
+from app.infrastructure.models import ProductModels,ProductCategory
 from app.presentation.schemas.base import ProductCreate,ProductResponse
 from app.domain.interfaces.product_interface import IProductRepository
 
-class ProductRepository(IProductRepository[ProductCreate]):
+class ProductRepository():
     def __init__(self, session: Session):
         self.session = session
 
-    async def get_products(self):
-         result = await self.session.execute(select(ProductModels))
-         products = result.scalars().all()
-         return products
+    async def get_products(
+        self,
+        query: Optional[str] = None,
+        category: Optional[str] = None,
+        min_price: Optional[float] = None,
+        max_price: Optional[float] = None,
+        in_stock: Optional[bool] = None,
+        page: int = 1,
+        limit: int = 20,
+    ):
+        stmt = select(ProductModels)
+        filters = []
+
+        # If filtering by category name/slug, join the ProductCategory table
+        if category:
+            stmt = stmt.join(ProductModels.category)
+            filters.append(
+                or_(
+                    ProductCategory.slug == category,
+                    ProductCategory.name.ilike(f"%{category}%")
+                )
+            )
+
+        # Keyword search across title and description
+        if query:
+            search_term = f"%{query}%"
+            filters.append(
+                or_(
+                    ProductModels.title.ilike(search_term),
+                    ProductModels.description.ilike(search_term),
+                )
+            )
+
+        if min_price is not None:
+            filters.append(ProductModels.price >= min_price)
+
+        if max_price is not None:
+            filters.append(ProductModels.price <= max_price)
+
+        if in_stock is not None:
+            filters.append(ProductModels.in_stock == in_stock)
+
+        if filters:
+            stmt = stmt.where(and_(*filters))
+
+        # Pagination & Ordering
+        offset = (page - 1) * limit
+        stmt = (
+            stmt.offset(offset)
+            .limit(limit)
+            .order_by(ProductModels.created_at.desc())
+        )
+
+        result = await self.session.execute(stmt)
+        return result.scalars().all()
+
 
     async def create(self,schema_obj:ProductCreate) -> ProductResponse:
         db_product = ProductModels(
             title=schema_obj.title,
             price=schema_obj.price,
             images=schema_obj.images,
+            quantity=schema_obj.quantity,
             description=schema_obj.description,
-            category=schema_obj.category,
+            category_id=schema_obj.category,
             slug=schema_obj.slug,
         )
         self.session.add(db_product)
         await self.session.flush()
         return db_product
+    
          
     async def findById(self,identifier: str):
-        try:
+        try: 
             product_id = UUID(identifier)
         except ValueError:
             product_id = None
@@ -46,54 +100,21 @@ class ProductRepository(IProductRepository[ProductCreate]):
         product = result.scalar_one_or_none()
         return product
     
-    async def filter_items(
-        self,
-        filters: Dict[str, Any],
-        limit: int = 20,
-        offset: int = 0
-    ) -> List[ProductModels]:
-        """
-        Accepts a dictionary of filters and dynamically applies optimized product queries
-        tailored for scalar integer stock levels, pricing, and category structures.
-        """
-        stmt = select(ProductModels)
-        query_conditions = []
+    async def get_category_by_slug(self, slug: str) -> ProductCategory | None:
+        stmt = select(ProductCategory).where(ProductCategory.slug == slug)
+        return (await self.session.execute(stmt)).scalar_one_or_none()
 
-        for key, value in filters.items():
-            if value is None or value == "":
-                continue
+    async def get_category_by_name(self, name: str) -> ProductCategory | None:
+        # case-insensitive, so "Phones" and "phones" count as the same name
+        stmt = select(ProductCategory).where(func.lower(ProductCategory.name) == name.lower())
+        return (await self.session.execute(stmt)).scalar_one_or_none()
 
-            # 1. Fuzzy Text Search on Product Titles
-            if key == "title":
-                query_conditions.append(ProductModels.title.ilike(f"%{value}%"))
+    async def list_all(self) -> list[ProductCategory]:
+        stmt = select(ProductCategory).order_by(ProductCategory.name.asc())
+        return list((await self.session.execute(stmt)).scalars().all())
 
-            # 2. Exact Category Matching (Highly optimized via B-Tree index)
-            elif key == "category":
-                query_conditions.append(ProductModels.category == value)
-                
-            # 3. Price Boundaries
-            elif key == "max_price":
-                query_conditions.append(ProductModels.price <= value)
-            elif key == "min_price":
-                query_conditions.append(ProductModels.price >= value)
-
-            # 4. Inventory Tracking (Filters out out-of-stock items if requested)
-            elif key == "in_stock" and value is True:
-                query_conditions.append(ProductModels.quantity > 0)
-            elif key == "min_quantity":
-                query_conditions.append(ProductModels.quantity >= int(value))
-
-            # 5. Minimum Average Rating (e.g., 4 stars and above)
-            elif key == "min_rating":
-                query_conditions.append(ProductModels.rating >= float(value))
-                            
-        # Apply unified conditions
-        if query_conditions:
-            stmt = stmt.where(and_(*query_conditions))
-            
-        # 🌟 MARKETPLACE OPTIMIZATION: Default to showing the newest arrivals first
-        # This leverages the created_at index we built into your ProductModels schema.
-        stmt = stmt.order_by(ProductModels.created_at.desc()).limit(limit).offset(offset)
-        
-        result = await self.session.execute(stmt)
-        return list(result.scalars().all())
+    async def create_category(self, name: str, slug: str) -> ProductCategory:
+        category = ProductCategory(name=name, slug=slug)
+        self.session.add(category)
+        await self.session.flush()  # the service commits
+        return category

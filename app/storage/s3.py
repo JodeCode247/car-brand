@@ -54,10 +54,7 @@ class S3StorageProvider(IStorageProvider):
                 message="Failed to upload image to S3",
             ) from exc
 
-        url = (
-            f"https://{self.bucket_name}.s3."
-            f"{self.region}.amazonaws.com/{key}"
-        )
+        url = f"https://{self.bucket_name}.s3.{self.region}.amazonaws.com/{key}"
 
         return {
             "url": url,
@@ -83,3 +80,21 @@ class S3StorageProvider(IStorageProvider):
                 error_code="STORAGE_DELETE_FAILED",
                 message="Failed to delete image from S3",
             ) from exc
+        
+    async def update(
+            self,
+            file: UploadFile,
+            *,
+            folder: str,
+            filename: str,
+            old_file_key: str | None = None,
+        ) -> dict:
+
+        if old_file_key:
+            await self.delete(old_file_key)
+
+        return await self.upload(
+            file=file,
+            folder=folder,
+            filename=filename,
+        )

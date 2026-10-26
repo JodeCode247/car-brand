@@ -11,30 +11,79 @@ class LocalStorageProvider(IStorageProvider):
         self.base_url = base_url
         os.makedirs(self.base_dir, exist_ok=True)
 
-    async def upload(self, file: UploadFile, destination: str, folder: str = None) -> str:
-        file_path = os.path.join(self.base_dir, destination)
-        os.makedirs(os.path.dirname(file_path), exist_ok=True)
+    async def upload(self, file: UploadFile, destination: str, folder: str ,filename: str) -> dict:
+        identifier = os.path.join(folder, filename)
+        file_path = os.path.join(self.base_dir, identifier)
+        os.makedirs(
+            os.path.dirname(file_path),
+            exist_ok=True,
+        )
 
-        # Write file stream to local disk
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        return f"{self.base_url}/{destination}"
+        url = f"{self.base_url}/{identifier.replace(os.sep, '/')}"
 
-    async def delete(self, file_path_or_key: str) -> bool:
-        file_path = os.path.join(self.base_dir, file_path_or_key)
+        return {
+            "url": url,
+            "identifier": identifier,
+            "provider": "local",
+        }
+    
+    async def upload(
+            self,
+            file: UploadFile,
+            *,
+            folder: str,
+            filename: str,
+        ) -> dict:
+
+        identifier = os.path.join(folder, filename)
+        file_path = os.path.join(self.base_dir, identifier)
+
+        os.makedirs(
+            os.path.dirname(file_path),
+            exist_ok=True,
+        )
+
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+
+        url = f"{self.base_url}/{identifier.replace(os.sep, '/')}"
+
+        return {
+            "url": url,
+            "identifier": identifier,
+            "provider": "local",
+        }
+
+    async def delete(
+        self,
+        identifier: str,
+    ) -> None:
+
+        file_path = os.path.join(
+            self.base_dir,
+            identifier,
+        )
+
         if os.path.exists(file_path):
             os.remove(file_path)
-            return True
-        return False
-    
+
     async def update(
-        self, 
-        file: UploadFile, 
-        destination: str, 
-        old_file_key: Optional[str] = None
-    ) -> str:
+            self,
+            file: UploadFile,
+            *,
+            folder: str,
+            filename: str,
+            old_file_key: Optional[str] = None,
+        ) -> dict:
+
         if old_file_key:
             await self.delete(old_file_key)
 
-        return await self.upload(file, destination)
+        return await self.upload(
+            file=file,
+            folder=folder,
+            filename=filename,
+        )

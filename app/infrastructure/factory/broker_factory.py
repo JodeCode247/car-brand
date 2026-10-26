@@ -1,5 +1,5 @@
 from app.infrastructure.messaging.kafka.publisher import KafkaProducer
-from app.infrastructure.messaging.rabbitmq.publisher import RabbitPublisher
+from backend.app.infrastructure.messaging.rabbitmq.rabbitmq import RabbitPublisher
 from app.core.config import settings
 
 class BrokerFactory:

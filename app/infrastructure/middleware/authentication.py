@@ -1,14 +1,15 @@
 from fastapi import Request,HTTPException,Header
 from app.core.security.jwt_verify import verify_token
 from uuid import UUID
-from app.core.exceptions.exception import TokenErrorException,AuthenticationError,AuthorizationError
+from app.core.exceptions.exception import TokenErrorException,AuthorizationError
+from typing import Callable
 
 from fastapi import Depends
 
-async def get_current_user(request: Request) -> UUID:
+async def get_current_user(request: Request) -> dict: 
     token = request.cookies.get("access_token")
 
-    if not token:
+    if token is None:
         raise TokenErrorException()
 
     if token.startswith("Bearer "):
@@ -16,30 +17,32 @@ async def get_current_user(request: Request) -> UUID:
 
     payload = await verify_token(token)
 
-    user_id = payload.get("sub")
+    user_id_or_business_id = payload.get("sub")
     role = payload.get("role")
     email = payload.get('email')
-    if not user_id:
+
+    if not user_id_or_business_id:
         raise TokenErrorException()
     
     if not role:
         raise TokenErrorException()
-    
-    try:
-        user_uuid = UUID(user_id)
-    except Exception:
-        raise TokenErrorException()
+        
+    if user_id_or_business_id is not None:
+        try:
+            id = UUID(user_id_or_business_id)
+        except Exception:
+            raise TokenErrorException()
     
     return {
-        "id": user_uuid,
+        "id": id,
         "role": role,
-        'email':email
-        }
+        'email':email,
+         }
 
 def IsAuthenticated(current_user: dict=Depends(get_current_user)) -> UUID:
     return current_user
 
-def IsAllowed(roles: list[str]):
+def IsAllowed(roles: list[str]) -> Callable:
 
     async def check_role(
         request: Request

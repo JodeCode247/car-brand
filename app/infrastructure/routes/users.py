@@ -32,6 +32,11 @@ async def login(response:Response,user_shema:UserLogin,auth_service:AuthService=
     response.set_cookie(
             key="access_token",
             value=user_data['access'],
+            httponly=True,
+            secure=False,
+              samesite="lax",
+              path="/",
+
         )
     response.set_cookie(
             key="refresh_token",
@@ -78,6 +83,6 @@ async def logout(response: Response):
     return {"message": "Logged out successfully and session cleared"}
 
 @router.get('/auth/profile')
-async def profile(service:UserService=Depends(userFactory),current_user:dict=Depends(IsAuthenticated)):
+async def profile(current_user:dict=Depends(IsAuthenticated),service:UserService=Depends(userFactory),):
     id = current_user['id']
     return await service.get_user(id)

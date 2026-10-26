@@ -7,9 +7,6 @@ class PaymentType(str, Enum):
     TRANSFER = "transfer"
     PAYSTACK = "paystack"
 
-class PaymentProvider(str, Enum):
-    PAYSTACK = "paystack"
-    STRIPE = "stripe"
 
 class PaymentStatus(str, Enum):
     PENDING = "pending"

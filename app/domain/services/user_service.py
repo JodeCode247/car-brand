@@ -28,7 +28,7 @@ class UserService():
         if not user:
             raise UserNotFoundException()
         if not verify_password(data.password,user.password):
-            raise AppException("Invalid credentials")
+            raise UserNotFoundException()
         return user
 
     async def get_user(self,id:UUID):

@@ -37,7 +37,7 @@ class CartRepository(ICartRepository):
                 selectinload(CartModel.cart_items)
                 .selectinload(CartItem.product),
                 selectinload(CartModel.cart_items)
-                .selectinload(CartItem.vehicle),
+                .selectinload(CartItem.business_vehicle),
             )
         )
 
@@ -94,8 +94,11 @@ class CartRepository(ICartRepository):
             select(CartModel)
             .where(CartModel.id == cart_id)
             .options(
-                selectinload(CartModel.cart_items).selectinload(CartItem.product),
-            selectinload(CartModel.cart_items).selectinload(CartItem.vehicle),
+                selectinload(CartModel.cart_items)
+                .selectinload(CartItem.product),
+
+                selectinload(CartModel.cart_items)
+                .selectinload(CartItem.business_vehicle),
         )
             )
 

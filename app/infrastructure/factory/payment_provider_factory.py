@@ -1,14 +1,14 @@
-from app.presentation.schemas.type import PaymentProvider
+from app.presentation.schemas.type import PaymentType
 from app.domain.interfaces.payment.provider import IPaymentProvider
 from app.infrastructure.payment.paystack import PaystackProvider
 
 
 def get_payment_provider(
-    provider: PaymentProvider,
+    provider: PaymentType,
 ) -> IPaymentProvider:
 
     processors = {
-        PaymentProvider.PAYSTACK: PaystackProvider,
+        PaymentType.PAYSTACK: PaystackProvider,
     }
 
     provider_class = processors.get(provider)
@@ -18,4 +18,4 @@ def get_payment_provider(
             f"Unsupported payment method: {provider}"
         )
 
-    return provider_class()
+    return provider_class

@@ -5,15 +5,16 @@ from urllib.parse import urlparse
 from typing import Optional
 from fastapi import UploadFile, HTTPException, status
 from app.storage.base import IStorageProvider
-# from PIL import Image, UnidentifiedImageError
+import logging
 
+logger = logging.getLogger(__name__)
 
 ALLOWED_EXTENSIONS = {"image/jpeg", "image/png", "image/webp"}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
 
 class ImageService:
-    def __init__(self, storage: IStorageProvider):
-        self.storage = storage
+    def __init__(self, storage_provider: IStorageProvider):
+        self.storage = storage_provider
 
     def _validate_file(self, file: UploadFile) -> None:
         if file.content_type not in ALLOWED_EXTENSIONS:
@@ -42,7 +43,7 @@ class ImageService:
         # finally:
         #     file.file.seek(0)
 
-    async def upload_images(self, files: List[UploadFile], folder: str = "uploads") -> List[str]:
+    async def upload_images(self, files: List[UploadFile], folder: str = "uploads") -> List[dict]:
         """Validates and uploads multiple files concurrently."""
         if not files:
             raise HTTPException(
@@ -67,8 +68,8 @@ class ImageService:
 
             return await self.storage.upload(file, filename=filename, folder=folder)
 
-        results = await asyncio.gather(*(upload_single(f) for f in files))
-        return results
+        image_results_list = await asyncio.gather(*(upload_single(f) for f in files),return_exceptions=True)
+        return image_results_list
     
     async def update_image(
         self, 
@@ -98,8 +99,19 @@ class ImageService:
                     old_identifier
                 )
             except Exception:
-                # Log this rather than failing the new upload.
-                pass
+                logger.warning(
+                    "Image upload failed due to network or something went wrong", exc_info=True
+                )
 
         return result
+    
+    async def delete_images(self,uploaded: List[dict]) -> None:
+        for img in uploaded:
+            try:
+                await self.storage.delete(img.get("identifier"))
+            except Exception:
+                logger.warning(
+                    "Could not delete orphaned image %s", img.get("identifier"), exc_info=True
+                )
+                
     

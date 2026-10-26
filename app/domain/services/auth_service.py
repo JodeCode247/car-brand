@@ -1,15 +1,15 @@
 from app.domain.interfaces.user_interface import IUserRepository
 from app.domain.services.cart_service import CartService
-from app.presentation.schemas.users import UserBase,UserLogin
+from app.presentation.schemas.users import UserLogin
 
-from app.core.security.auth import verify_password,hash_password
+from app.core.security.auth import verify_password
 from app.core.exceptions.exception import UserNotFoundException,AppException,DuplicateEmailException
 from app.core.security.jwt_verify import get_tokens
 from uuid import UUID
 from typing import Optional
 
 class AuthService():
-    def __init__(self,user_repo:IUserRepository,cart_service:CartService) -> None:
+    def __init__(self,user_repo:IUserRepository,cart_service:CartService|None) -> None:
         self.user_repo = user_repo
         self.cart_service = cart_service
 
@@ -23,10 +23,12 @@ class AuthService():
             raise UserNotFoundException() #THROW ERROR OF EXISTING EMAIL ACCOUNT
         
 
-        merged_cart = await self.cart_service.merge_cart(
-            user_id=existing_user.id,
-            guest_cart_id=guest_cart_id
-        )
+        merged_cart = None
+        if self.cart_service:
+            merged_cart = await self.cart_service.merge_cart(
+                user_id=existing_user.id,
+                guest_cart_id=guest_cart_id
+            )
 
 
         tokens = await get_tokens({

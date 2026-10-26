@@ -8,7 +8,7 @@ class UserBase(BaseModel):
     last_name: str = Field(..., max_length=100)
     email: EmailStr
     phone_number: Optional[str] = Field(None, max_length=50)
-    gender: str = Field(..., max_length=20)
+    gender: Optional[str] = Field(None, max_length=20)
     image: Optional[str] = Field(None, max_length=500)
     date_of_birth: Optional[date] = None
 
@@ -84,11 +84,12 @@ class UserLogin(BaseModel):
 
 class UserResponse(BaseModel):
     id: UUID
-    email: EmailStr
     first_name: str
     last_name: str
-    password: str
-    role: str
-    created_at: datetime
-    
+    email: EmailStr
+    phone_number: str | None = None
+    gender: str | None = None
+    image: str | None = None
+    account_type: str = "user"
+
     model_config = ConfigDict(from_attributes=True)

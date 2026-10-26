@@ -51,12 +51,6 @@ class OrderService:
         )
 
 
-
-
-
-
-
-
     async def get_order_by_id(self, order_id: UUID,user_id: UUID | None=None) -> Optional[CreateOrderSchema]:
         order = await self.repository.get_order_by_id(order_id=order_id, user_id=user_id)
         if order is None:

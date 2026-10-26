@@ -13,7 +13,13 @@ from app.presentation.schemas.type import PaymentType,OrderStatus,PaymentStatus
 
 class PaymentService:
 
-    def __init__(self,payment_repo:PaymentRepository,cart_repo:ICartRepository,address_repo:IAddressRepository,order_repo:IOrderRepository,payment_provider:IPaymentProvider):
+    def __init__(self,payment_repo:PaymentRepository,
+                 cart_repo:ICartRepository,
+                 address_repo:IAddressRepository,
+                 order_repo:IOrderRepository,
+                 payment_provider:IPaymentProvider
+                 ):
+        
         self.paymentrepo = payment_repo
         self.cartrepo = cart_repo
         self.addressrepo = address_repo
@@ -113,7 +119,7 @@ class PaymentService:
                 status = OrderStatus.PAYMENT_PENDING,
             )
             
-            order_items = await self.orderrepo.create_order_items(
+            await self.orderrepo.create_order_items(
                 order_id=order.id,
                 cart_items=cart.cartitems,
                 )

@@ -38,8 +38,8 @@ class CloudinaryStorage(IStorageProvider):
         )
 
         return {
-            "url": result["secure_url"],
-            "identifier": result["public_id"],
+            "url": result.get("secure_url"),
+            "identifier": result.get("public_id"),
             "provider": "cloudinary",
         }
 
@@ -52,4 +52,22 @@ class CloudinaryStorage(IStorageProvider):
             cloudinary.uploader.destroy,
             identifier,
             resource_type="image",
+        )
+
+    async def update(
+        self,
+        file: UploadFile,
+        *,
+        folder: str,
+        filename: str,
+        old_file_key: str | None = None,
+    ) -> dict:
+
+        if old_file_key:
+            await self.delete(old_file_key)
+
+        return await self.upload(
+            file=file,
+            folder=folder,
+            filename=filename,
         )

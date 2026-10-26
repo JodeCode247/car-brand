@@ -1,8 +1,6 @@
 from fastapi import APIRouter, Depends
 from app.infrastructure.factory.order_factory import OrderFactory
-from app.infrastructure.factory.payment_factory import PaymentFactory
 from app.domain.services.order_service import OrderService
-from app.domain.services.payment_service import PaymentService
 from app.presentation.schemas.orders import CreateOrderSchema
 from fastapi import Query
 from app.infrastructure.middleware.authentication import IsAuthenticated,IsAllowed
@@ -36,15 +34,3 @@ async def get_orders(page: int = Query(1, ge=1),
         payment_status=payment_status,
         search=search)
 
-
-@router.post("/checkout")
-async def checkout(
-    data: CreateOrderSchema,
-    service:PaymentService  = Depends(PaymentFactory),
-    auth_user: dict = Depends(IsAuthenticated),
-):
-    return await service.initialize_checkout(
-        user_id=auth_user.id,
-        customer_email=auth_user.email,
-        data=data,
-    )

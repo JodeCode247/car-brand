@@ -1,9 +1,13 @@
-from slugify import slugify
+
 import uuid
+from slugify import slugify
 
-async def generate_slug(name:str):
-    base_slug = slugify(name)
 
-    short_hash = uuid.uuid4().hex[:7]
-    return f"{base_slug}-{short_hash}"
-    #Example output: "toyota-camry-2026-a3f89e2"
+def generate_slug(name: str, extend: bool = False, max_length: int = 255) -> str:
+    suffix = f"-{uuid.uuid4().hex[:7]}" if extend else ""
+    base = slugify(
+        name,
+        max_length=max_length - len(suffix),  # leave room for the hash
+        word_boundary=True,                   # cut between words, not mid-word
+    ) or "item"                               # fallback if the name has no letters
+    return f"{base}{suffix}"

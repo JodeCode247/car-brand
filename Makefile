@@ -10,7 +10,7 @@ migrations:
 migrate:
 	alembic upgrade head
 # Start the FastAPI server using the built-in FastAPI CLI
-run:
+run dev:
 	uvicorn app.main:app --reload --port 8000
 
 downgrade:

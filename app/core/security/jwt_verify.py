@@ -6,7 +6,6 @@ from app.core.exceptions.exception import TokenErrorException
 
 ALGORITHM = "HS256"
 
-
 async def get_tokens(data:dict)->dict:
     try:
         access_payload = data.copy()

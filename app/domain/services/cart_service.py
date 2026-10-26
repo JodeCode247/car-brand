@@ -1,9 +1,10 @@
 from uuid import UUID
 from typing import Optional
-from app.core.exceptions.exception import CartNotFoundException,ProductNotFoundException,PaymentTypeException
+from decimal import Decimal
+from app.core.exceptions.exception import (CartNotFoundException,CartItemNotFoundException,
+                                           ProductNotFoundException,AppException)
 from app.domain.interfaces.cart_interface import ICartRepository 
-from app.presentation.schemas.base import CartItemResponse
-from app.infrastructure.messaging.message_broker import MessageBroker
+from app.presentation.schemas.base import CartResponse,CartItemDisplay
 
 
 class CartService:
@@ -12,19 +13,22 @@ class CartService:
         self.session = self.repository.session
 
 
-    async def get_cart(self, cart_id: Optional[UUID]):
-        cart = await self.repository.findById(cart_id)
-        items_in_cart = await self.repository.getCartWithItems(cart.id)
+    async def get_cart(self, cart_id: Optional[UUID])-> CartResponse:
+        cart = await self.repository.getCartWithItems(cart_id)
+        if cart is None:
+            raise CartNotFoundException()
+        
+        return await self._build_cart_response(cart)
 
-        return items_in_cart.cart_items if items_in_cart else []
-    
+        
+
     async def get_or_create_cart(self,cart_id:UUID):
         existing_cart = await self.repository.findById(cart_id)
         if existing_cart is None:
             return await self.repository.create_cart()
         return existing_cart
 
-    async def add_to_cart(self, cart_id:UUID | None,vehicle_id:UUID | None, product_id:UUID | None,quantity:int = 1, color:Optional[str] = None):
+    async def add_to_cart(self, cart_id:UUID | None,vehicle_id:UUID | None, product_id:UUID | None,quantity:int = 1, colour:Optional[str] = None):
         existing_cart = await self.get_or_create_cart(cart_id=cart_id)
         
         cart_item = await self.repository.addToCart(
@@ -32,7 +36,7 @@ class CartService:
             vehicle_id=vehicle_id,
             cart_id=existing_cart.id,
             quantity=quantity,
-            color=color)
+            color=colour)
         if cart_item is None:
             raise ProductNotFoundException()
         await self.session.commit()
@@ -119,8 +123,31 @@ class CartService:
         else:
             await self.repository.delete_cart_item(cart_item.id)
         await self.session.commit()
-        await self.session.refresh(existing_cart)
-        return existing_cart
+        updated_cart = await self.repository.getCartWithItems(
+        cart_id
+    )
+        if updated_cart is None:
+            raise CartNotFoundException()
+    
+        return await self._build_cart_response(existing_cart)
+    
+    async def increase_item_quantity(self,cart_id:UUID,item_id:UUID | None):
+        existing_cart = await self.repository.findById(cart_id)
+        if existing_cart is None:
+            raise CartNotFoundException()
+        cart_item = await self.repository.getExistingCartItem(cart_id=cart_id,cart_item_id=item_id)
+        if cart_item is None:
+            raise CartItemNotFoundException()
+        cart_item.quantity += 1
+        
+        await self.session.commit()
+        updated_cart = await self.repository.getCartWithItems(
+        cart_id
+    )
+        if updated_cart is None:
+            raise CartNotFoundException()
+    
+        return await self._build_cart_response(existing_cart)
 
 
     async def clear_cart(self,cart_id:UUID):
@@ -133,13 +160,78 @@ class CartService:
         return existing_cart
     
     async def remove_item_from_cart(self,cart_id:UUID,cart_item_id:UUID | None):
-        existing_cart = await self.repository.findById(cart_id)
-        if existing_cart is None:
-            raise CartNotFoundException()
         cart_item = await self.repository.getExistingCartItem(cart_id=cart_id,cart_item_id=cart_item_id)
         if cart_item is None:
-            raise ProductNotFoundException()
+            raise CartItemNotFoundException()
         await self.repository.delete_cart_item(cart_item.id)
         await self.session.commit()
-        await self.session.refresh(existing_cart)
-        return existing_cart
+        updated_cart = await self.repository.getCartWithItems(
+        cart_id
+    )
+        if updated_cart is None:
+            raise CartNotFoundException()
+        return await self._build_cart_response(updated_cart)
+
+    async def _build_cart_response(
+        self,
+        cart,
+    ) -> CartResponse:
+
+        items: list[CartItemDisplay] = []
+        total = Decimal("0")
+
+        for item in cart.cart_items:
+            if item.item_type == "product" and item.product:
+                price = item.product.price
+                name = item.product.title
+                image = (
+                    item.product.images[0]
+                    if item.product.images
+                    else None
+                )
+
+            elif item.item_type == "vehicle" and item.vehicle:
+                price = item.vehicle.price
+                name = (
+                        f"{item.vehicle.make} "
+                        f"{item.vehicle.model} "
+                        f"{item.vehicle.year}"
+                    )
+                image = (
+                        item.vehicle.images[0]
+                        if item.vehicle.images
+                        else None
+                    )
+                
+            else:
+                raise AppException(
+                    status_code=400,
+                    error_code="INVALID_CART_ITEM",
+                    message="Invalid cart item",
+                )
+            subtotal = price * item.quantity
+            total += subtotal
+
+            items.append(
+                CartItemDisplay(
+                    id=item.id,
+                    item_id=(
+                        item.product_id
+                        if item.product_id
+                        else item.vehicle_id
+                    ),
+                    item_type=item.item_type,
+                    name=name,
+                    image=image,
+                    price=price,
+                    quantity=item.quantity,
+                    colour=item.colour,
+                    subtotal=subtotal,
+                )
+            )
+
+        return CartResponse(
+                id=cart.id,
+                items=items,
+                total=total,
+            )

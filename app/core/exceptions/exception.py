@@ -36,10 +36,20 @@ class CartNotFoundException(AppException):
     default_message = "Cart does not exist"
 
 
+class ItemExistsException(AppException):
+    status_code = 409
+    error_code = "  ITEM_ALREADY_EXISTS"
+    default_message = "Product already exists"
+
 class ProductNotFoundException(AppException):
     status_code = 404
     error_code = "PRODUCT_NOT_FOUND"
     default_message = "Product does not exist"
+
+class CartItemNotFoundException(AppException):
+    status_code = 404
+    error_code = "CART_ITEM_NOT_FOUND"
+    default_message = "Cart item does not exist"
 
 
 class InsufficientStockException(AppException):

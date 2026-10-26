@@ -13,13 +13,13 @@ def create_application() -> FastAPI:
 
     origins = [
     "http://localhost:3000",
+     "http://127.0.0.1:3000",
     
     ]
 
 
     app = FastAPI(lifespan=lifespan,
                 title=settings.PROJECT_NAME,
-                version=settings.VERSION,
                 docs_url="/docs",
                 redoc_url="/redoc")
 

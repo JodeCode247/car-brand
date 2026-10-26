@@ -5,10 +5,16 @@ from app.storage.s3 import S3StorageProvider
 from app.storage.cloudinary import CloudinaryStorage
 from app.storage.local import LocalStorageProvider
 from app.domain.services.image_service import ImageService
+from app.core.config import Settings
+from dotenv import load_dotenv
+
+
+load_dotenv()
 
 def get_storage_config() -> str:
     # Defaults to local if STORAGE_TYPE environment variable is not explicitly set
-    return os.getenv("STORAGE_TYPE", "local")
+    settings = Settings()
+    return settings.STORAGE_TYPE
 
 #Storage Factory / Dependency Provider
 def get_storage_provider(config:str = Depends(get_storage_config)) -> IStorageProvider:
@@ -34,4 +40,4 @@ def get_storage_provider(config:str = Depends(get_storage_config)) -> IStoragePr
 def get_image_service(
     storage: IStorageProvider = Depends(get_storage_provider)
 ) -> ImageService:
-    return ImageService(storage=storage)
+    return ImageService(storage_provider=storage)
