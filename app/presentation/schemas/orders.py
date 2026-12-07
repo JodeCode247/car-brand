@@ -1,11 +1,12 @@
-from pydantic import BaseModel,Field
+from pydantic import BaseModel,Field,model_validator
 from uuid import UUID
 from decimal import Decimal
-from datetime import date, datetime
-from typing import Optional,List
+from datetime import datetime
+from typing import Optional,List,Literal
 from app.presentation.schemas.type import OrderStatus
 
-#ADDRESS RESPONSE
+
+#ADDRESS RESPONSE SCHEMA
 class AddressBase(BaseModel):
     address_line: str = Field(..., max_length=255)
     location: str = Field(..., max_length=255)
@@ -36,6 +37,30 @@ class CreateOrderSchema(BaseModel):
     address: Optional[AddressCreate] = None
     shipping_method: Optional[str] = None  # e.g., "standard", "express"
 
+
+class BuyNowSchema(BaseModel):
+    item_type: Literal["product", "vehicle"] = "product"
+    item_id: UUID
+    quantity: int = Field(ge=1, le=99)
+    colour: Optional[str] = None
+    payment_method: Literal["card", "transfer", "ussd"]
+    address_id: Optional[UUID] = None
+    address: Optional[AddressCreate] = None  # needs an is_default field, the drawer sends it
+    delivery_date: Optional[datetime] = None
+    shipping_method: Optional[str] = None
+
+    @model_validator(mode="after")
+    def validate_quantity(self):
+        if self.item_type == "vehicle" and self.quantity != 1:
+            raise ValueError("Vehicle quantity must be 1.")
+
+        return self
+    
+    @model_validator(mode="after")
+    def need_an_address(self):
+        if self.address is None and self.address_id is None:
+            raise ValueError("Address is required")
+        return self
 #ORDER RESPONSE
 
 class OrderItemResponse(BaseModel):

@@ -1,7 +1,6 @@
 import uuid
 import asyncio
 from typing import List
-from urllib.parse import urlparse
 from typing import Optional
 from fastapi import UploadFile, HTTPException, status
 from app.storage.base import IStorageProvider

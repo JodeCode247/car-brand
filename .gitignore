@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 versions/
 media/
+bash.exe.stackdump
+seed.py
+seeddb.py

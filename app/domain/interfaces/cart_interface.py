@@ -22,6 +22,7 @@ class ICartRepository(ABC):
     async def addToCart(self, cart_id: UUID, quantity: int,product_id: Optional[UUID] = None, vehicle_id: Optional[UUID] = None, color: Optional[str] = None) -> Optional[CartItem]:
         pass
 
+
     @abstractmethod
     async def getCartWithItems(self,cart_id:UUID):
         pass

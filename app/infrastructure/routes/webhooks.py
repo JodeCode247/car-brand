@@ -1,34 +1,26 @@
-from app.infrastructure.factory.payment_factory import get_payment_provider,PaymentService,PaymentFactory
-from app.domain.interfaces.payment.provider import IPaymentProvider
-from uuid import UUID
+from app.infrastructure.factory.payment_factory import PaymentService,PaymentFactory
 import hashlib
 import hmac
 import json
 from fastapi import APIRouter, Request, Response, status,Depends
 from app.core.config import settings
-from app.presentation.schemas.type import PaymentType
-
+from app.core.exceptions.exception import AppException
+import logging
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["Webhooks"])
 
 
-@router.post("/payments/webhook/paystack")
+@router.post("/webhook/paystack")
 async def paystack_webhook(
     request: Request,
-    payment_provider: IPaymentProvider = Depends(get_payment_provider(PaymentType.PAYSTACK)),
-    service:PaymentService = Depends(PaymentFactory)
-
+    service: PaymentService = Depends(PaymentFactory),
 ):
     payload = await request.body()
-
-    signature = request.headers.get(
-        "x-paystack-signature"
-    )
+    signature = request.headers.get("x-paystack-signature")
 
     if not signature:
-        return Response(
-            status_code=status.HTTP_401_UNAUTHORIZED
-        )
+        return Response(status_code=status.HTTP_401_UNAUTHORIZED)
 
     expected_signature = hmac.new(
         settings.PAYSTACK_SECRET_KEY.encode(),
@@ -36,23 +28,25 @@ async def paystack_webhook(
         hashlib.sha512,
     ).hexdigest()
 
-    if not hmac.compare_digest(
-        expected_signature,
-        signature,
-    ):
-        return Response(
-            status_code=status.HTTP_401_UNAUTHORIZED
-        )
+    if not hmac.compare_digest(expected_signature, signature):
+        return Response(status_code=status.HTTP_401_UNAUTHORIZED)
 
-    event = json.loads(payload)
 
-    if event.get("event") != "charge.success":
-        return Response(status_code=200)
-    
-    reference = event["data"]["reference"]
+    try:
+        event = json.loads(payload)
+        if event.get("event") != "charge.success":
+            return Response(status_code=status.HTTP_200_OK)
+        reference = event["data"]["reference"]
+    except (ValueError, KeyError, TypeError):
+        return Response(status_code=status.HTTP_400_BAD_REQUEST)
 
-    await service.verify_payment(refrence=reference)
+    try:
+        await service.confirm_payment(reference=reference)
+    except AppException as exc:
+        # Permanent problems (unknown reference, mismatch): retrying will not help.
+        # Acknowledge so Paystack stops retrying, and log for investigation.
+        logger.error("Paystack webhook rejected: ref=%s error=%s", reference, exc)
+        return Response(status_code=status.HTTP_200_OK)
+    # Any other exception (database down etc.) becomes a 500, so Paystack retries later.
 
-    return Response(
-        status_code=status.HTTP_200_OK
-    )
+    return Response(status_code=status.HTTP_200_OK)

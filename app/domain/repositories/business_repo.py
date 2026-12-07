@@ -204,20 +204,31 @@ class BusinessRepository:
 
     async def get_vehicle(
         self,
-        business_id: UUID,
+        business_id: Optional[UUID],
         vehicle_id: UUID,
     ) -> Optional[BusinessVehicle]:
-
-        result = await self.session.execute(
-            select(BusinessVehicle)
-            .where(
-                BusinessVehicle.id == vehicle_id,
-                BusinessVehicle.business_id == business_id,
+        
+        if business_id is None and vehicle_id:
+                result = await self.session.execute(
+                select(BusinessVehicle)
+                .where(
+                    BusinessVehicle.id == vehicle_id,
+                )
+                .options(
+                    selectinload(BusinessVehicle.images),
+                )
             )
-            .options(
-                selectinload(BusinessVehicle.images),
+        else:
+            result = await self.session.execute(
+                select(BusinessVehicle)
+                .where(
+                    BusinessVehicle.id == vehicle_id,
+                    BusinessVehicle.business_id == business_id,
+                )
+                .options(
+                    selectinload(BusinessVehicle.images),
+                )
             )
-        )
 
         return result.scalar_one_or_none()
 

@@ -57,9 +57,9 @@ class PaystackProvider(IPaymentProvider):
                 message="Unable to connect to Paystack",
             ) from exc
 
-        data = response.json()
+        res = response.json()
 
-        if not response.is_success or not data.get("status"):
+        if not response.is_success or not res.get("status"):
             raise AppException(
                 status_code=502,
                 error_code="PAYSTACK_INITIALIZATION_FAILED",
@@ -68,8 +68,14 @@ class PaystackProvider(IPaymentProvider):
                     "Unable to initialize payment",
                 ),
             )
+        
+        data = res["data"]
 
-        return data["data"]
+        return {
+            "authorization_url": data.get("authorization_url"),
+            "access_code": data.get("access_code"),
+            "reference": data.get("reference")
+        }
 
     async def verify_payment(
         self,
@@ -105,5 +111,15 @@ class PaystackProvider(IPaymentProvider):
                 ),
             )
 
-        return data["data"]
+        paystack_response = data["data"]
+        amount_in_kobo = paystack_response.get("amount", 0)
+        amount_in_naira = (Decimal(str(amount_in_kobo)) / Decimal("100")).quantize(Decimal("0.01"))
+
+        return {
+            "id":paystack_response.get("id"),
+            "reference":paystack_response.get("reference"),
+            "currency":paystack_response["currency"],
+            "amount": amount_in_naira,
+            "status": paystack_response.get("status"),
+        }
 

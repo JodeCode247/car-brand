@@ -23,6 +23,6 @@ class IPaymentProvider(ABC):
     ) -> dict:
         raise NotImplementedError
     
-    @abstractmethod
-    async def handle_webhook(self,*args,**kwargs):
-        pass
+    # @abstractmethod
+    # async def handle_webhook(self,*args,**kwargs):
+    #     pass

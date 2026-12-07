@@ -3,7 +3,6 @@ from typing import Optional
 from app.presentation.schemas.filters import CartItemAddRequest
 from app.domain.services.cart_service import CartService
 from app.utils.dependencies.cart import get_cart_id
-from app.presentation.schemas.orders import CreateOrderSchema
 from app.infrastructure.factory.cart_factory import CartFactory
 from app.infrastructure.factory.payment_factory import PaymentFactory
 from app.domain.services.payment_service import PaymentService
@@ -13,21 +12,31 @@ from uuid import UUID
 
 router = APIRouter(prefix="/cart", tags=["Carts"])
 
+import os
 
-@router.get('/me')
+IS_PROD = os.getenv("ENVIRONMENT") == "production"
+
+
+
+@router.get("/me")
 async def get_cart_endpoint(
-    cart_id:Optional[UUID] | None=Depends(get_cart_id),
-    service: CartService = Depends(CartFactory)):
-    # Pass cart_id directly to the instantiated Service class
+    cart_id: Optional[UUID] = Depends(get_cart_id),
+    service: CartService = Depends(CartFactory),
+):
     if cart_id is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cart not found") 
-    return await service.get_cart(cart_id)
+        return {"id": None, "items": [], "total": 0}  # match your Cart schema's fields
+
+    cart = await service.get_cart(cart_id)
+    if cart is None:
+        # cookie points at a cart that no longer exists
+        return {"id": None, "items": [], "total": 0}
+    return cart
 
 @router.post('/item/add')
 async def add_item_to_cart(
                       response:Response,
                       payload: CartItemAddRequest,
-                      cart_id:Optional[UUID] | None=Depends(get_cart_id),
+                      cart_id:Optional[UUID] =Depends(get_cart_id),
                       service: CartService = Depends(CartFactory)
                       ):
     cart = await service.add_to_cart(
@@ -39,10 +48,18 @@ async def add_item_to_cart(
     )
     if not cart:
         raise HTTPException(status_code=400, detail="Unable to process cart addition")
-    response.set_cookie(key="cart_id",value=str(cart.id),httponly=True,samesite="lax",max_age=2592000 ) # 30 days)
+    response.set_cookie(
+    key="cart_id",
+    value=str(cart.id),
+    httponly=True,
+    samesite="lax",
+    secure=False,      # True only when the API is served over https
+    path="/",
+    max_age=2592000,
+)
     return {
-        "message":"Product added to cart successfully ",
-        "cart":cart
+            "message": "Product added to cart successfully",
+            "cart": cart,
         }
 
 @router.put("/item/increase/{cart_item_id}")
@@ -85,7 +102,7 @@ async def decrease_item_quantity(
     return cart
 
 @router.delete('/item/clear')
-async def clear_cart(cart_id:Optional[UUID] | None=Depends(get_cart_id),service: CartService = Depends(CartFactory)):
+async def clear_cart(cart_id:Optional[UUID]=Depends(get_cart_id),service: CartService = Depends(CartFactory)):
     cart = await service.clear_cart(cart_id=cart_id)
     if not cart:
         raise HTTPException(status_code=400, detail="Unable to process cart clearing")
@@ -95,7 +112,7 @@ async def clear_cart(cart_id:Optional[UUID] | None=Depends(get_cart_id),service:
     }
 
 @router.delete('/item/delete/{cart_item_id}')
-async def delete_item(cart_item_id:UUID ,cart_id:Optional[UUID] | None=Depends(get_cart_id),service: CartService = Depends(CartFactory)):
+async def delete_item(cart_item_id:UUID ,cart_id:Optional[UUID]=Depends(get_cart_id),service: CartService = Depends(CartFactory)):
     cart = await service.remove_item_from_cart(cart_id=cart_id,cart_item_id=cart_item_id)
     if not cart:
         raise HTTPException(status_code=400, detail="Unable to process cart item deletion")
@@ -103,21 +120,3 @@ async def delete_item(cart_item_id:UUID ,cart_id:Optional[UUID] | None=Depends(g
         "message":"Product removed from cart successfully ",
         "cart":cart
     }
-
-@router.post("/checkout")
-async def checkout(
-    data: CreateOrderSchema,
-    service:PaymentService  = Depends(PaymentFactory),
-    auth_user: dict = Depends(IsAuthenticated),
-):
-    return await service.initialize_checkout(
-        user_id=auth_user.id,
-        customer_email=auth_user.email,
-        data=data,
-    )
-
-@router.post("/buy-now")
-async def buy_now(data: CreateOrderSchema,
-    service:PaymentService  = Depends(PaymentFactory),
-    auth_user: dict = Depends(IsAuthenticated),):
-    pass

@@ -1,7 +1,7 @@
 from decimal import Decimal
 from datetime import date
 from uuid import UUID
-
+from typing import Any
 from sqlalchemy import select , update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -44,18 +44,23 @@ class PaymentRepository:
         await self.session.flush()
         return payment
     
-    async def update_payment_status(self,payment_id:UUID,status)-> None:
-        stmt = update(Payments).where(Payments.id == payment_id).values(status=status)
-        result = await self.session.execute(stmt)
+    async def update_payment_status(self,payment_id:UUID, status: PaymentStatus,**kwargs:Any)-> None:
+        lock_stmt = (
+        select(Payments)
+        .where(Payments.id == payment_id)
+        .with_for_update()
+    )
+        update_data = {"status": status, **kwargs}
+        stmt = update(Payments).where(Payments.id == payment_id).values(**update_data)
+        await self.session.execute(stmt)
         await self.session.flush()
         return None
 
-    async def get_by_reference(self,reference: str,) -> Payments | None:
 
-        stmt = (
-            select(Payments)
-            .where(Payments.reference == reference)
-            .with_for_update()
-        )
+    async def get_by_reference(self, reference: str, *, for_update: bool = False):
+        stmt = select(Payments).where(Payments.reference == reference)
+        if for_update:
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
+    

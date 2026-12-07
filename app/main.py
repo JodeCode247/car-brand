@@ -12,9 +12,7 @@ def create_application() -> FastAPI:
         yield
 
     origins = [
-    "http://localhost:3000",
-     "http://127.0.0.1:3000",
-    
+    "http://localhost:3000",    
     ]
 
 
@@ -38,6 +36,12 @@ def create_application() -> FastAPI:
     @app.get("/health", tags=["Infrastructure Monitoring Systems"])
     async def readiness_liveness_probe():
         return {"status": "healthy", "monitored_layer": "all systems operating nominally"}
+    
+    @app.get("/")
+    async def check_running():
+        return {
+            "status":"the server is running"
+        }
 
     return app
 

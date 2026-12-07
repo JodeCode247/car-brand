@@ -24,6 +24,7 @@ class CartService:
 
     async def get_or_create_cart(self,cart_id:UUID):
         existing_cart = await self.repository.findById(cart_id)
+        print("cart is reach here",existing_cart)
         if existing_cart is None:
             return await self.repository.create_cart()
         return existing_cart

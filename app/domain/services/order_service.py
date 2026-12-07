@@ -57,8 +57,8 @@ class OrderService:
             raise AppException(status_code=404, error_code="ORDER_NOT_FOUND", message=f"Order with id {order_id} not found") 
         return order
     
-    async def get_my_orders(self, customer_id: UUID, page: int = 1, limit: int = 20, status: str | None = None, payment_status: str | None = None, search: str | None = None) -> dict:
-        return await self.repository.get_orders(customer_id=customer_id, page=page, limit=limit, status=status, payment_status=payment_status, search=search)
+    async def get_my_orders(self, customer_id: UUID, page: int = 1, limit: int = 20, status: str | None = None, date_from: str | None = None, date_to: str | None = None) -> dict:
+        return await self.repository.get_orders(customer_id=customer_id, page=page, limit=limit, status=status, date_from=date_from, date_to=date_to)
     
     async def get_all_orders(self, page: int = 1, limit: int = 20,status:str| None = None, payment_status: str | None = None, search: str | None = None) -> dict:
         return await self.repository.get_orders(page=page, limit=limit, status=status, payment_status=payment_status, search=search)

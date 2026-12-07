@@ -15,14 +15,18 @@ class PaymentStatus(str, Enum):
     CANCELLED = "cancelled"
     REFUNDED = "refunded"
 
-
 class OrderStatus(str, Enum):
     PAYMENT_PENDING = "pending"
-    FAILED="failed"
+    FAILED ="failed"
     CONFIRMED = "confirmed"
-    PROCESSING = "processing"
+    PARTIALLY_CONFIRMED = "partially_confirmed"
+    REFUND_REQUIRED="refund_required"
     SHIPPED = "shipped"
     DELIVERED = "delivered"
     CANCELLED = "cancelled"
 
+class OrderItemStatus(str,Enum):
+    PENDING = "pending"          # created, payment not confirmed yet
+    CONFIRMED = "confirmed"      # paid and stock taken
+    UNAVAILABLE = "unavailable"  # paid, but sold out before confirmation: needs a refund
 

@@ -6,9 +6,11 @@ class AppException(Exception):
     def __init__(
         self,
         message: str | None = None,
+        error_code: str | None = None,
         status_code: int | None = None,
     ):
         self.message = message or self.default_message
+        self.error_code = error_code or self.error_code
         self.status_code = (
             status_code
             if status_code is not None
@@ -90,3 +92,8 @@ class AuthenticationError(AppException):
     status_code = 401
     error_code = "AUTHENTICATION_ERROR"
     default_message = "Authentication failed"
+
+class OutOfStock(AppException):
+    status_code = 404
+    error_code = "OUT_OF_STOCK"
+    default_message = "Product purchase is out of stock"

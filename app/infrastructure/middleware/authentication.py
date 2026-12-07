@@ -39,7 +39,7 @@ async def get_current_user(request: Request) -> dict:
         'email':email,
          }
 
-def IsAuthenticated(current_user: dict=Depends(get_current_user)) -> UUID:
+def IsAuthenticated(current_user: dict=Depends(get_current_user)) -> dict:
     return current_user
 
 def IsAllowed(roles: list[str]) -> Callable:
