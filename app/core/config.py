@@ -2,15 +2,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    MAIL_USERNAME: str
-    MAIL_PASSWORD: str
-    MAIL_PORT: str
-    MAIL_SERVER: str
-    MAIL_FROM: str
+    # MAIL_USERNAME: str
+    # MAIL_PASSWORD: str
+    # MAIL_PORT: str
+    # MAIL_SERVER: str
+    # MAIL_FROM: str
 
-    RABBITMQ_URL: str
-    KAFKA_URL: str
-    BROKER: str
+    # RABBITMQ_URL: str
+    # KAFKA_URL: str
+    # BROKER: str
 
     SECRET: str
 
@@ -19,11 +19,11 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str
 
-    AWS_ACCESS_KEY_ID: str
-    AWS_SECRET_ACCESS_KEY: str
-    AWS_REGION: str
-    AWS_BUCKET_NAME: str
-    PAYSTACK_SECRET_KEY:str
+    # AWS_ACCESS_KEY_ID: str
+    # AWS_SECRET_ACCESS_KEY: str
+    # AWS_REGION: str
+    # AWS_BUCKET_NAME: str
+    # PAYSTACK_SECRET_KEY:str
 
     STORAGE_TYPE: str = "cloudinary"
 
