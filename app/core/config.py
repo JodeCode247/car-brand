@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     # AWS_SECRET_ACCESS_KEY: str
     # AWS_REGION: str
     # AWS_BUCKET_NAME: str
-    # PAYSTACK_SECRET_KEY:str
+    PAYSTACK_SECRET_KEY:str
 
     STORAGE_TYPE: str = "cloudinary"
 
