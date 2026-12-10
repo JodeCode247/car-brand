@@ -12,7 +12,8 @@ def create_application() -> FastAPI:
         yield
 
     origins = [
-    "http://localhost:3000",    
+    "http://localhost:3000",
+    "https://naijasource-frontend-4yb5.vercel.app/"    
     ]
 
 
