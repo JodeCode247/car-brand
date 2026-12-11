@@ -7,9 +7,12 @@ from app.domain.services.user_service import UserService
 from app.domain.services.auth_service import AuthService
 from app.utils.dependencies.cart import get_cart_id
 from app.infrastructure.middleware.authentication import IsAuthenticated,IsAllowed
+from app.core.config import settings
 from typing import Optional
 
 router = APIRouter(prefix='/users',tags=["Users"])
+
+IS_PROD = settings.ENVIRONMENT == "production"
 
 
 @router.get('/{user_id}')
@@ -33,8 +36,8 @@ async def login(response:Response,user_shema:UserLogin,auth_service:AuthService=
             key="access_token",
             value=user_data['access'],
             httponly=True,
-            secure=False,
-              samesite="lax",
+            secure=IS_PROD,
+              samesite="none" if IS_PROD else "lax",
               path="/",
 
         )
@@ -42,17 +45,17 @@ async def login(response:Response,user_shema:UserLogin,auth_service:AuthService=
             key="refresh_token",
             value=user_data['refresh'],
             httponly=True,
-            secure=False,
-           samesite="lax"
+            secure=IS_PROD,
+           samesite="none" if IS_PROD else "lax"
         )
     cart_id = user_data.get('cart_id')
     if cart_id:
         response.set_cookie(
             key="cart_id",
             value=str(cart_id),
-            secure=False,
+            secure=IS_PROD,
             httponly=True,   # Protects against XSS attacks
-            samesite="lax",  # Protects against CSRF attacks
+            samesite="none" if IS_PROD else "lax",
             max_age=2592000  # Expires in 30 days (in seconds)
         )
         
