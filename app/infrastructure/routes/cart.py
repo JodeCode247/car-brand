@@ -49,7 +49,7 @@ async def add_item_to_cart(
     key="cart_id",
     value=str(cart.id),
     httponly=True,
-    samesite="lax",
+    samesite="none" if IS_PROD else "lax",
     secure=IS_PROD,      # True only when the API is served over https
     path="/",
     max_age=2592000,
