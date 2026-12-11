@@ -13,7 +13,7 @@ def create_application() -> FastAPI:
 
     origins = [
     "http://localhost:3000",
-    "https://naijasource-frontend-4yb5.vercel.app/"    
+    "https://naijasource-frontend-4yb5.vercel.app"    
     ]
 
 
