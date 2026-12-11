@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     # BROKER: str
 
     SECRET: str
+    ENVIRONMENT: str = "production"
 
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_MINUTES: int = 1500

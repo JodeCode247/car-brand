@@ -4,17 +4,14 @@ from app.presentation.schemas.filters import CartItemAddRequest
 from app.domain.services.cart_service import CartService
 from app.utils.dependencies.cart import get_cart_id
 from app.infrastructure.factory.cart_factory import CartFactory
-from app.infrastructure.factory.payment_factory import PaymentFactory
 from app.domain.services.payment_service import PaymentService
-from app.infrastructure.middleware.authentication import IsAuthenticated
-
+from app.core.config import settings
 from uuid import UUID
 
 router = APIRouter(prefix="/cart", tags=["Carts"])
 
-import os
 
-IS_PROD = os.getenv("ENVIRONMENT") == "production"
+IS_PROD = settings.ENVIRONMENT == "production"
 
 
 
@@ -53,7 +50,7 @@ async def add_item_to_cart(
     value=str(cart.id),
     httponly=True,
     samesite="lax",
-    secure=False,      # True only when the API is served over https
+    secure=IS_PROD,      # True only when the API is served over https
     path="/",
     max_age=2592000,
 )
