@@ -3,7 +3,8 @@ from sqlalchemy.orm import declarative_base
 from app.core.config import settings
 
 if settings.ENVIRONMENT == "local":
-    DATABASE_URL= settings.LOCAL_DB
+    DATABASE_URL="postgresql+asyncpg://postgres:password@localhost:5432/mydb"
+
 else:
     DATABASE_URL= settings.DATABASE_URL
 

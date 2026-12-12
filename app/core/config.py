@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_MINUTES: int = 1500
 
     DATABASE_URL: str
-    LOCAL_DB:str
+    # LOCAL_DB:str
 
     # AWS_ACCESS_KEY_ID: str
     # AWS_SECRET_ACCESS_KEY: str
