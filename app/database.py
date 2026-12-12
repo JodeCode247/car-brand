@@ -2,7 +2,10 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from sqlalchemy.orm import declarative_base
 from app.core.config import settings
 
-DATABASE_URL = settings.DATABASE_URL or "sqlite+aiosqlite:///./test.db"
+if settings.ENVIRONMENT == "local":
+    DATABASE_URL= settings.LOCAL_DB
+else:
+    DATABASE_URL= settings.DATABASE_URL
 
 
 def get_engine():

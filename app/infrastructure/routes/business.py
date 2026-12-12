@@ -14,10 +14,12 @@ from app.infrastructure.factory.business_factory import (business_factory, busin
 from app.infrastructure.middleware.authentication import IsAuthenticated,IsAllowed
 from app.infrastructure.factory.storage_factory import get_image_service
 from app.domain.services.image_service import ImageService
+from app.core.config import settings
 
 
 router = APIRouter(prefix="/business",tags=["Businesses"],)
 
+IS_PROD = settings.ENVIRONMENT == "production"
 
 @router.post("/auth/register",response_model=BusinessResponse,status_code=status.HTTP_201_CREATED,)
 async def register_business(
@@ -48,16 +50,16 @@ async def login_business_member(
             key="access_token",
             value=token['access'],
             httponly=True,
-            secure=False,  # Local development only; use True with HTTPS.
-            samesite="lax",
+            secure=IS_PROD,
+            samesite="none" if IS_PROD else "lax",
             path="/",
         )
     response.set_cookie(
             key="refresh_token",
             value=token['refresh'],
             httponly=True,
-            secure=False,
-           samesite="lax"
+            secure=IS_PROD,
+           samesite="none" if IS_PROD else "lax"
         )
 
     return  {
@@ -80,16 +82,16 @@ async def login_business(
             key="access_token",
             value=token['access'],
             httponly=True,
-            secure=False,  # Local development only; use True with HTTPS.
-            samesite="lax",
+            secure=IS_PROD,  # Local development only; use True with HTTPS.
+            samesite="none" if IS_PROD else "lax",
             path="/",
             )
     response.set_cookie(
             key="refresh_token",
             value=token['refresh'],
             httponly=True,
-            secure=False,
-           samesite="lax",
+            secure=IS_PROD,
+           samesite="none" if IS_PROD else "lax",
            path="/"
         )
 

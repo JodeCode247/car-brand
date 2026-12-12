@@ -63,7 +63,7 @@ class PaymentService:
                 item.status = "confirmed"
                 result.fulfilled.append(item)
             else:
-                item.status = "unavaliable"
+                item.status = "unavailable"
                 result.unavailable.append(item)
 
         return result
@@ -128,7 +128,7 @@ class PaymentService:
             # Work out the total
             amount = Decimal("0")
             for item in cart.cart_items:
-                if not item.in_stock or item.quantity <= 0:
+                if not item.product.in_stock or item.product.quantity <= 0:
                     raise AppException(
                         status_code=400,
                         error_code="INVALID_QUANTITY",

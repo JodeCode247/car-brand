@@ -52,10 +52,11 @@ class OrderRepository(IOrderRepository):
     
     async def get_order_by_payment_id(self,payment_id:UUID):
         result = await self.session.execute(
-            select(Orders).where(Orders.payment_id == payment_id)
+            select(Orders)
+            .options(selectinload(Orders.order_items))       # load the items now, in the same step
+            .where(Orders.payment_id == payment_id)
         )
-        order = result.scalar_one_or_none()
-        return order
+        return result.scalar_one_or_none()
 
 
 
@@ -124,6 +125,7 @@ class OrderRepository(IOrderRepository):
             self.session.add(
                 OrderItem(
                     order_id=order_id,
+                    product_id=product.id,
                     quantity=quantity,
                     unit_price=product.price,
                     subtotal=product.price * quantity,
@@ -147,6 +149,7 @@ class OrderRepository(IOrderRepository):
 
                 order_item = OrderItem(
                     order_id=order_id,
+                    product_id=item.product_id if item.item_type == "product" else None,
                     quantity=item.quantity,
                     unit_price=unit_price,
                     subtotal=subtotal,

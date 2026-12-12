@@ -116,34 +116,34 @@ class ProductRepository():
     async def create_category(self, name: str, slug: str) -> ProductCategory:
         category = ProductCategory(name=name, slug=slug)
         self.session.add(category)
-        await self.session.flush()  # the service commits
+        await self.session.flush()
         return category
     
-async def deduct_stock(self, product_id: UUID, quantity: int) -> bool:
-    """
-    Takes `quantity` from the product's stock, but only if enough is left.
-    Returns True if the stock was taken, False if there wasn't enough.
-    The check and the subtraction happen in one statement, so it is safe
-    when two payments arrive at the same moment.
-    """
-    result = await self.session.execute(
-        update(ProductModels)
-        .where(ProductModels.id == product_id, ProductModels.quantity >= quantity)
-        .values(
-            quantity=ProductModels.quantity - quantity,
-            in_stock=(ProductModels.quantity - quantity) > 0,
+    async def deduct_stock(self, product_id: UUID, quantity: int) -> bool:
+        """
+        Takes `quantity` from the product's stock, but only if enough is left.
+        Returns True if the stock was taken, False if there wasn't enough.
+        The check and the subtraction happen in one statement, so it is safe
+        when two payments arrive at the same moment.
+        """
+        result = await self.session.execute(
+            update(ProductModels)
+            .where(ProductModels.id == product_id, ProductModels.quantity >= quantity)
+            .values(
+                quantity=ProductModels.quantity - quantity,
+                in_stock=(ProductModels.quantity - quantity) > 0,
+            )
         )
-    )
-    return result.rowcount == 1
+        return result.rowcount == 1
 
 
-async def restore_stock(self, product_id: UUID, quantity: int) -> None:
-    """Puts stock back, for example when an order is cancelled after it was paid."""
-    await self.session.execute(
-        update(ProductModels)
-        .where(ProductModels.id == product_id)
-        .values(
-            quantity=ProductModels.quantity + quantity,
-            in_stock=True,
+    async def restore_stock(self, product_id: UUID, quantity: int) -> None:
+        """Puts stock back, for example when an order is cancelled after it was paid."""
+        await self.session.execute(
+            update(ProductModels)
+            .where(ProductModels.id == product_id)
+            .values(
+                quantity=ProductModels.quantity + quantity,
+                in_stock=True,
+            )
         )
-    )

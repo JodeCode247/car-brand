@@ -41,6 +41,7 @@ class OrderItem(Base):
     order_id = Column(UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False)
     item_name = Column(String(255), nullable=False)
     colour = Column(String(100), nullable=True)
+    product_id = Column(UUID(as_uuid=True),ForeignKey("products.id", ondelete="SET NULL"),nullable=True,)
     business_id = Column(UUID(as_uuid=True), ForeignKey("businesses.id", ondelete="RESTRICT"), nullable=True)
     quantity = Column(Integer, default=1, nullable=False)
     unit_price = Column(Numeric(12, 2), nullable=False)
