@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     # RABBITMQ_URL: str
     # KAFKA_URL: str
     # BROKER: str
+    DOMAIN_NAME: str
 
     SECRET: str
     ENVIRONMENT: str
