@@ -13,6 +13,7 @@ from typing import Optional
 router = APIRouter(prefix='/users',tags=["Users"])
 
 IS_PROD = settings.ENVIRONMENT == "production"
+site_domain = ".byzaa.shop" if IS_PROD else "localhost"
 
 
 @router.get('/{user_id}')
@@ -36,6 +37,7 @@ async def login(response:Response,user_shema:UserLogin,auth_service:AuthService=
             key="access_token",
             value=user_data['access'],
             httponly=True,
+            domain=site_domain,
             secure=IS_PROD,
               samesite="none" if IS_PROD else "lax",
               path="/",
@@ -45,6 +47,7 @@ async def login(response:Response,user_shema:UserLogin,auth_service:AuthService=
             key="refresh_token",
             value=user_data['refresh'],
             httponly=True,
+            domain=site_domain,
             secure=IS_PROD,
            samesite="none" if IS_PROD else "lax"
         )
@@ -54,6 +57,7 @@ async def login(response:Response,user_shema:UserLogin,auth_service:AuthService=
             key="cart_id",
             value=str(cart_id),
             secure=IS_PROD,
+            domain=site_domain,
             httponly=True,   # Protects against XSS attacks
             samesite="none" if IS_PROD else "lax",
             max_age=2592000  # Expires in 30 days (in seconds)
@@ -70,16 +74,19 @@ async def login(response:Response,user_shema:UserLogin,auth_service:AuthService=
 async def logout(response: Response):
     response.delete_cookie(
         key="cart_id",
+        domain=site_domain,
         httponly=True,
         samesite="lax"
     )
     response.delete_cookie(
             key="access_token",
+            domain=site_domain,
             httponly=True,
            samesite="lax"
         )
     response.delete_cookie(
             key="refresh_token",
+            domain=site_domain,
             httponly=True,
            samesite="lax"
         )
