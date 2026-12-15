@@ -178,7 +178,7 @@ class PaymentService:
 
             now = datetime.now(timezone.utc)
 
-            reference = f"PAY-{now.strftime('%Y-%m-%d')}-{uuid.uuid4().hex[:15].upper()}"
+            reference = f"pay-{now.strftime('%Y-%m-%d')}-{uuid.uuid4().hex[:10].lower()}"
 
             # All writes run in the transaction that is already open
             payment = await self.paymentrepo.create(
@@ -192,7 +192,7 @@ class PaymentService:
                 shipping_method=data.shipping_method,
             )
 
-            readable_order_id = f"ord-{now.strftime('%Y-%m-%d')}-{uuid.uuid4().hex[:15].lower()}"
+            readable_order_id = f"ord-{now.strftime('%Y-%m-%d')}-{uuid.uuid4().hex[:10].lower()}"
 
             order = await self.orderrepo.create_order(
                 data=data,
@@ -371,7 +371,7 @@ class PaymentService:
             # ---- 3. payment and order records ----
             now = datetime.now(timezone.utc)
             stamp = now.strftime("%Y-%m-%d")
-            reference = f"pay-{stamp}-{uuid.uuid4().hex[:15].lower()}"
+            reference = f"pay-{stamp}-{uuid.uuid4().hex[:10].lower()}"
             delivery_date = data.delivery_date or (now + timedelta(days=DEFAULT_DELIVERY_DAYS))
 
             payment = await self.paymentrepo.create(
@@ -391,7 +391,7 @@ class PaymentService:
                 address_id=address_id,
                 payment_id=payment.id,
                 amount=amount,
-                order_id=f"ord-{stamp}-{uuid.uuid4().hex[:15].lower()}",
+                order_id=f"ord-{stamp}-{uuid.uuid4().hex[:10].lower()}",
             )
 
             # one item built from the product (there is no cart here); match these names to your OrderItem model
