@@ -13,7 +13,8 @@ def create_application() -> FastAPI:
 
     origins = [
     "http://localhost:3000",
-    settings.DOMAIN_NAME    
+    "https://www.byzaa.shop",
+    "https://byzaa.shop",   
     ]
 
 
