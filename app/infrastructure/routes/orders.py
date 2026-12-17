@@ -56,7 +56,7 @@ async def buy_now(
     auth_user: dict = Depends(IsAuthenticated),
 ):
     return await service.initialize_buy_now(
-        user_id=auth_user.id,
-        customer_email=auth_user.email,
+        user_id=auth_user["id"],
+        customer_email=auth_user["email"],
         data=data,
     )

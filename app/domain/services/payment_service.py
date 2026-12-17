@@ -178,9 +178,10 @@ class PaymentService:
 
             now = datetime.now(timezone.utc)
 
-            reference = f"pay-{now.strftime('%Y-%m-%d')}-{uuid.uuid4().hex[:10].lower()}"
+            reference = f"pay-{now.strftime('%Y-%m-%d')}-{uuid.uuid4().hex[:15].lower()}"
 
             # All writes run in the transaction that is already open
+            delivery_date = now + timedelta(days=DEFAULT_DELIVERY_DAYS)
             payment = await self.paymentrepo.create(
                 user_id=user_id,
                 email=customer_email,
@@ -188,19 +189,21 @@ class PaymentService:
                 amount=amount,
                 provider=PaymentType.PAYSTACK,
                 payment_type=data.payment_type,
-                delivery_date=data.delivery_date,
+                delivery_date=delivery_date,
                 shipping_method=data.shipping_method,
             )
 
-            readable_order_id = f"ord-{now.strftime('%Y-%m-%d')}-{uuid.uuid4().hex[:10].lower()}"
+            readable_order_id = f"ord-{now.strftime('%Y-%m-%d')}-{uuid.uuid4().hex[:15].lower()}"
 
             order = await self.orderrepo.create_order(
-                data=data,
                 user_id=user_id,
                 address_id=address_id,
                 payment_id=payment.id,
                 amount=amount,
-                order_id=readable_order_id
+                order_id=readable_order_id,
+                payment_method=data.payment_type,
+                delivery_date=delivery_date,
+                shipping_method=data.shipping_method,
             )
 
             await self.orderrepo.create_order_items(
@@ -336,26 +339,26 @@ class PaymentService:
 
 
     async def initialize_buy_now(self, user_id: uuid.UUID, customer_email: str, data: BuyNowSchema):
-        # ---- 1. the item, priced from the database ----
+        # the item, priced from the database ----
         try:
             if data.item_type != "product":
                 raise AppException(status_code=400, error_code="INVALID_ITEM", message="Only products can be bought right now")
 
-            item = await self.productrepo.findById(identifier=data.item_id)
-            if item is None:
+            product = await self.productrepo.findById(identifier=data.item_id)
+            if product is None:
                 raise AppException(status_code=404, error_code="ITEM_NOT_FOUND", message="Product not found")
 
-            if not item.in_stock or item.quantity <= 0:
+            if not product.in_stock or product.quantity <= 0:
                 raise AppException(status_code=400, error_code="OUT_OF_STOCK", message="This product is out of stock")
 
-            if data.quantity > item.quantity:
+            if data.quantity > product.quantity:
                 raise AppException(
                     status_code=400,
                     error_code="INSUFFICIENT_STOCK",
-                    message=f"Only {item.quantity} left in stock",
+                    message=f"Only {product.quantity} left in stock",
                 )
 
-            amount = Decimal(item.price) * data.quantity
+            amount = Decimal(product.price) * data.quantity
             if amount <= 0:
                 raise AppException(status_code=400, error_code="INVALID_TOTAL", message="Order total must be greater than zero")
 
@@ -386,18 +389,21 @@ class PaymentService:
             )
 
             order = await self.orderrepo.create_order(
-                data=data,
                 user_id=user_id,
                 address_id=address_id,
                 payment_id=payment.id,
                 amount=amount,
                 order_id=f"ord-{stamp}-{uuid.uuid4().hex[:10].lower()}",
+                payment_method=data.payment_method,
+                delivery_date=delivery_date,
+                shipping_method=data.shipping_method,
+                source="buy_now"
             )
 
             # one item built from the product (there is no cart here); match these names to your OrderItem model
             await self.orderrepo.create_order_items(
                 order_id=order.id,
-                product=item,
+                product=product,
                 quantity=data.quantity,
                 colour=data.colour
             )

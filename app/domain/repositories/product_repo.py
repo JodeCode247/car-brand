@@ -83,22 +83,17 @@ class ProductRepository():
         return db_product
     
          
-    async def findById(self,identifier: str):
-        try: 
-            product_id = UUID(identifier)
-        except ValueError:
-            product_id = None
-        if product_id:
-            stmt = select(ProductModels).where(
-            ProductModels.id == product_id
-        )
+    async def findById(self, identifier: UUID | str):
+        if isinstance(identifier, UUID):
+            condition = ProductModels.id == identifier
         else:
-            stmt = select(ProductModels).where(
-                ProductModels.slug == identifier
-            )
-        result = await self.session.execute(stmt)
-        product = result.scalar_one_or_none()
-        return product
+            try:
+                condition = ProductModels.id == UUID(identifier)
+            except ValueError:
+                condition = ProductModels.slug == identifier
+
+        result = await self.session.execute(select(ProductModels).where(condition))
+        return result.scalar_one_or_none()
     
     async def get_category_by_slug(self, slug: str) -> ProductCategory | None:
         stmt = select(ProductCategory).where(ProductCategory.slug == slug)

@@ -21,16 +21,27 @@ class OrderRepository(IOrderRepository):
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def create_order(self,data:CreateOrderSchema,user_id: UUID,address_id: UUID,payment_id: UUID,amount:Decimal,order_id: str,source:str=None) -> Optional[Orders]:
+    async def create_order(self,
+            *,
+            user_id: UUID,
+            address_id: UUID,
+            payment_id: UUID,
+            amount: Decimal,
+            order_id: str,
+            payment_method: str,
+            delivery_date: datetime,
+            shipping_method: str | None = None,
+            source: str = "cart",
+        ) -> Orders:
         new_order = Orders(user_id=user_id,
                            address_id=address_id,
                            payment_id=payment_id,
                            amount=amount,
                            order_id=order_id,
-                           payment_method=data.payment_type,
-                           delivery_date=data.delivery_date,
-                           shipping_method=data.shipping_method,
-                           source= source if source is not None else "cart"
+                           payment_method=payment_method,
+                           delivery_date=delivery_date,
+                           shipping_method=shipping_method,
+                           source=source
                            )
         self.session.add(new_order)
         await self.session.flush()
